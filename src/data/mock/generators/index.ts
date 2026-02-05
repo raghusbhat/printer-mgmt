@@ -21,19 +21,34 @@ const DEFAULT_CONFIG = {
   daysOfHistory: 30,
   pointsPerDay: 4, // 6-hour intervals instead of hourly
   seed: 42,
+  sessionSeed: 0,
+};
+
+export type MockDatasetConfig = {
+  printerCount?: number;
+  daysOfHistory?: number;
+  pointsPerDay?: number;
+  seed?: number;
+  sessionSeed?: number;
 };
 
 // Generate complete dataset
-export function generateMockDataset(config = DEFAULT_CONFIG): MockDataset {
-  console.log("[Mock Data] Starting generation with config:", config);
+export function generateMockDataset(config: MockDatasetConfig = DEFAULT_CONFIG): MockDataset {
+  const fullConfig = { ...DEFAULT_CONFIG, ...config };
+  console.log("[Mock Data] Starting generation with config:", fullConfig);
 
   // Step 1: Generate printers
   console.log("[Mock Data] Generating printers...");
-  const printers = generatePrinters(config.printerCount, config.seed);
+  const printers = generatePrinters(fullConfig.printerCount!, fullConfig.seed!);
 
-  // Step 2: Generate telemetry (depends on printers)
+  // Step 2: Generate telemetry (depends on printers; uses sessionSeed for per-printer random trends)
   console.log("[Mock Data] Generating telemetry...");
-  const telemetry = generateTelemetry(printers, config.daysOfHistory, config.pointsPerDay);
+  const telemetry = generateTelemetry(
+    printers,
+    fullConfig.daysOfHistory!,
+    fullConfig.pointsPerDay!,
+    fullConfig.sessionSeed ?? 0
+  );
 
   // Step 3: Generate consumables (depends on printers)
   console.log("[Mock Data] Generating consumables...");

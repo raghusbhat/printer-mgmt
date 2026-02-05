@@ -30,6 +30,10 @@ export interface TelemetryPoint {
   timestamp: string;
   printerId: string;
   pagesPrinted: number;
+  /** Black & white page count (included in pagesPrinted). */
+  pagesPrintedBlackWhite: number;
+  /** Color page count (included in pagesPrinted). */
+  pagesPrintedColor: number;
   temperatureC: number;
   jamRatePct: number;
   status: PrinterStatus;
