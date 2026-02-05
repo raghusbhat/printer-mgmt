@@ -10,6 +10,7 @@ import {
   getPrinterPrediction,
 } from "@/data/api";
 import { StatusBadge } from "@/components/StatusBadge";
+import { getPrinterImageUrl, getPrinterImageFallbackUrl } from "@/lib/printerImages";
 
 export function PrinterDetailPage() {
   const { printerId } = useParams<{ printerId: string }>();
@@ -78,6 +79,29 @@ export function PrinterDetailPage() {
       </div>
 
       <div className="p-6 space-y-6">
+        {/* Printer image and model */}
+        <div className="bg-[#18181b] border border-zinc-800/50 rounded-lg p-6">
+          <div className="flex items-center gap-6">
+            <div className="flex-shrink-0 w-40 h-32 bg-zinc-800/50 rounded-lg overflow-hidden flex items-center justify-center">
+              <img
+                src={getPrinterImageUrl(printer.model)}
+                alt={printer.model}
+                className="max-w-full max-h-full object-contain"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (target.src !== getPrinterImageFallbackUrl()) {
+                    target.src = getPrinterImageFallbackUrl();
+                  }
+                }}
+              />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-zinc-100">{printer.model}</h2>
+              <p className="text-[13px] text-zinc-500 mt-0.5">Product image</p>
+            </div>
+          </div>
+        </div>
+
         {/* Telemetry Charts */}
         <div className="grid grid-cols-2 gap-4">
           {/* Temperature Chart */}
