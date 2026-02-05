@@ -1,5 +1,18 @@
-import type { Printer, PrinterPersona } from "../../models";
+import type { Printer, PrinterPersona, CommunicationProtocol, ConnectionStatus } from "../../models";
 import { SeededRandom } from "./utils";
+
+const COMMUNICATION_PROTOCOLS: CommunicationProtocol[] = ["5G", "Static IP", "On Premise IP relay"];
+
+function determineConnectionStatus(rng: SeededRandom): ConnectionStatus {
+  const roll = rng.next();
+  if (roll < 0.9) return "connected";
+  if (roll < 0.95) return "not_reachable";
+  return "shut_down";
+}
+
+function generateIpAddress(rng: SeededRandom): string {
+  return `${rng.nextInt(1, 223)}.${rng.nextInt(0, 256)}.${rng.nextInt(0, 256)}.${rng.nextInt(1, 255)}`;
+}
 
 const PRINTER_MODELS = [
   "imageRUNNER ADVANCE DX C5870i",
@@ -18,6 +31,28 @@ const OFFICES = {
   "North India": ["Delhi HQ", "Noida Tech Hub", "Gurgaon Corporate", "Chandigarh Branch", "Jaipur Office"],
   "South India": ["Bangalore HQ", "Hyderabad Tech", "Chennai Operations", "Pune R&D", "Coimbatore Branch"],
   "West India": ["Mumbai HQ", "Ahmedabad Regional", "Surat Manufacturing", "Indore Branch", "Nagpur Office"],
+};
+
+/** Real-world [lat, lng] per office for map view. Key = office name. */
+export const OFFICE_COORDINATES: Record<string, [number, number]> = {
+  // North India
+  "Delhi HQ": [28.6139, 77.209],
+  "Noida Tech Hub": [28.5355, 77.391],
+  "Gurgaon Corporate": [28.4595, 77.0266],
+  "Chandigarh Branch": [30.7333, 76.7794],
+  "Jaipur Office": [26.9124, 75.7873],
+  // South India
+  "Bangalore HQ": [12.9716, 77.5946],
+  "Hyderabad Tech": [17.385, 78.4867],
+  "Chennai Operations": [13.0827, 80.2707],
+  "Pune R&D": [18.5204, 73.8567],
+  "Coimbatore Branch": [11.0168, 76.9558],
+  // West India
+  "Mumbai HQ": [19.076, 72.8777],
+  "Ahmedabad Regional": [23.0225, 72.5714],
+  "Surat Manufacturing": [21.1702, 72.8311],
+  "Indore Branch": [22.7196, 75.8577],
+  "Nagpur Office": [21.1458, 79.0882],
 };
 
 interface PersonaConfig {
@@ -75,6 +110,12 @@ export function generatePrinters(count: number = 350, seed: number = 42): Printe
     for (let i = 0; i < regionPrinterCount; i++) {
       const persona = determinePersona(rng);
       const config = PERSONA_CONFIGS[persona];
+      const communicationProtocol = rng.pick(COMMUNICATION_PROTOCOLS);
+      const connectionStatus = determineConnectionStatus(rng);
+      const ipAddress =
+        (communicationProtocol === "Static IP" || communicationProtocol === "On Premise IP relay")
+          ? generateIpAddress(rng)
+          : undefined;
 
       const printer: Printer = {
         id: `PRT-${region.substring(0, 2).toUpperCase()}-${String(i + 1).padStart(4, "0")}`,
@@ -85,6 +126,9 @@ export function generatePrinters(count: number = 350, seed: number = 42): Printe
         dutyCycleMonthly: rng.nextInt(config.dutyCycleRange[0], config.dutyCycleRange[1]),
         avgMonthlyPrints: rng.nextInt(config.avgPrintsRange[0], config.avgPrintsRange[1]),
         persona,
+        communicationProtocol,
+        connectionStatus,
+        ipAddress,
       };
 
       printers.push(printer);

@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
+  Map,
   AlertTriangle,
   Package,
   Shield,
@@ -18,6 +19,7 @@ const NAV_GROUPS = [
     title: "Dashboard",
     items: [
       { path: "/", label: "Fleet", icon: LayoutDashboard },
+      { path: "/map", label: "Map", icon: Map },
     ],
   },
   {

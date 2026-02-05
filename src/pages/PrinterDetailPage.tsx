@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Printer, MapPin, Calendar, Activity, Package, AlertTriangle } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { ArrowLeft, Printer, MapPin, Calendar, Activity, Package, AlertTriangle, Wifi, Globe, FileStack } from "lucide-react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, Legend } from "recharts";
 import { format } from "date-fns";
 import {
   getPrinterWithMetrics,
@@ -10,6 +10,7 @@ import {
   getPrinterPrediction,
 } from "@/data/api";
 import { StatusBadge } from "@/components/StatusBadge";
+import { getPrinterImageUrl, getPrinterImageFallbackUrl } from "@/lib/printerImages";
 
 export function PrinterDetailPage() {
   const { printerId } = useParams<{ printerId: string }>();
@@ -37,13 +38,36 @@ export function PrinterDetailPage() {
     );
   }
 
-  // Prepare chart data
+  // Prepare chart data (per-point for temp/jam)
   const chartData = telemetry.map((t) => ({
     timestamp: format(new Date(t.timestamp), "MM/dd HH:mm"),
     temperature: t.temperatureC,
     jamRate: t.jamRatePct,
     pages: t.pagesPrinted,
   }));
+
+  // Aggregate pages by day for B&W vs color trend (last 7 days)
+  const pagesTrendByDay = (() => {
+    const byDay = new Map<string, { blackWhite: number; color: number }>();
+    telemetry.forEach((t) => {
+      const dayKey = format(new Date(t.timestamp), "yyyy-MM-dd");
+      if (!byDay.has(dayKey)) {
+        byDay.set(dayKey, { blackWhite: 0, color: 0 });
+      }
+      const entry = byDay.get(dayKey)!;
+      entry.blackWhite += t.pagesPrintedBlackWhite;
+      entry.color += t.pagesPrintedColor;
+    });
+    return Array.from(byDay.entries())
+      .map(([dayKey, v]) => ({
+        dateKey: dayKey,
+        date: format(new Date(dayKey), "MM/dd"),
+        blackWhite: v.blackWhite,
+        color: v.color,
+        total: v.blackWhite + v.color,
+      }))
+      .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+  })();
 
   return (
     <div className="h-full flex flex-col overflow-auto">
@@ -78,6 +102,102 @@ export function PrinterDetailPage() {
       </div>
 
       <div className="p-6 space-y-6">
+        {/* Printer image and model */}
+        <div className="bg-[#18181b] border border-zinc-800/50 rounded-lg p-6">
+          <div className="flex items-center gap-6">
+            <div className="flex-shrink-0 w-40 h-32 bg-zinc-800/50 rounded-lg overflow-hidden flex items-center justify-center">
+              <img
+                src={getPrinterImageUrl(printer.model)}
+                alt={printer.model}
+                className="max-w-full max-h-full object-contain"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (target.src !== getPrinterImageFallbackUrl()) {
+                    target.src = getPrinterImageFallbackUrl();
+                  }
+                }}
+              />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-zinc-100">{printer.model}</h2>
+              <p className="text-[13px] text-zinc-500 mt-0.5">Product image</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Pages printed trend (B&W vs Color) */}
+        <div className="bg-[#18181b] border border-zinc-800/50 rounded-lg p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <FileStack className="h-4 w-4 text-purple-400" />
+            <h3 className="text-sm font-semibold text-zinc-200">Pages printed trend</h3>
+            <span className="text-[12px] text-zinc-500 ml-auto">Last 7 days · Black & white vs color</span>
+          </div>
+          <ResponsiveContainer width="100%" height={220}>
+            <AreaChart data={pagesTrendByDay} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+              <defs>
+                <linearGradient id="fillBw" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#71717a" stopOpacity={0.6} />
+                  <stop offset="100%" stopColor="#71717a" stopOpacity={0.05} />
+                </linearGradient>
+                <linearGradient id="fillColor" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#a78bfa" stopOpacity={0.6} />
+                  <stop offset="100%" stopColor="#a78bfa" stopOpacity={0.05} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#3f3f46" />
+              <XAxis
+                dataKey="date"
+                stroke="#71717a"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+              />
+              <YAxis
+                stroke="#71717a"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                allowDecimals={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "#18181b",
+                  border: "1px solid #3f3f46",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                }}
+                labelStyle={{ color: "#a1a1aa" }}
+                formatter={(value: number | undefined) => [(value ?? 0).toLocaleString(), undefined]}
+                labelFormatter={(label) => `Date: ${label}`}
+              />
+              <Legend
+                wrapperStyle={{ fontSize: "12px" }}
+                formatter={(value) => (value === "blackWhite" ? "Black & white" : "Color")}
+                iconType="square"
+                iconSize={10}
+              />
+              <Area
+                type="monotone"
+                dataKey="blackWhite"
+                name="blackWhite"
+                stackId="pages"
+                stroke="#71717a"
+                fill="url(#fillBw)"
+                strokeWidth={1.5}
+              />
+              <Area
+                type="monotone"
+                dataKey="color"
+                name="color"
+                stackId="pages"
+                stroke="#a78bfa"
+                fill="url(#fillColor)"
+                strokeWidth={1.5}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
         {/* Telemetry Charts */}
         <div className="grid grid-cols-2 gap-4">
           {/* Temperature Chart */}
@@ -166,6 +286,47 @@ export function PrinterDetailPage() {
                 />
               </LineChart>
             </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Communication */}
+        <div className="bg-[#18181b] border border-zinc-800/50 rounded-lg p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Wifi className="h-4 w-4 text-purple-400" />
+            <h3 className="text-sm font-semibold text-zinc-200">Communication</h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div>
+              <p className="text-[13px] text-zinc-400 mb-1">Protocol</p>
+              <p className="text-[13px] text-zinc-200 font-medium">{printer.communicationProtocol}</p>
+            </div>
+            <div>
+              <p className="text-[13px] text-zinc-400 mb-1">Connection status</p>
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded text-[12px] font-medium ${
+                  printer.connectionStatus === "connected"
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : printer.connectionStatus === "not_reachable"
+                      ? "bg-amber-500/20 text-amber-400"
+                      : "bg-zinc-500/20 text-zinc-400"
+                }`}
+              >
+                {printer.connectionStatus === "connected"
+                  ? "Connected"
+                  : printer.connectionStatus === "not_reachable"
+                    ? "Not reachable"
+                    : "Shut down"}
+              </span>
+            </div>
+            {printer.ipAddress && (
+              <div>
+                <p className="text-[13px] text-zinc-400 mb-1 flex items-center gap-1">
+                  <Globe className="h-3 w-3" />
+                  IP address
+                </p>
+                <p className="font-mono text-[13px] text-zinc-200">{printer.ipAddress}</p>
+              </div>
+            )}
           </div>
         </div>
 

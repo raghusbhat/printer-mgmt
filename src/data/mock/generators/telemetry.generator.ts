@@ -1,5 +1,5 @@
 import type { Printer, TelemetryPoint, PrinterStatus } from "../../models";
-import { SeededRandom, addNoise, clamp, smoothstep } from "./utils";
+import { SeededRandom, addNoise, clamp, smoothstep, hashString } from "./utils";
 
 // Base temperature ranges by persona
 const BASE_TEMP_RANGES = {
@@ -65,13 +65,30 @@ function getDegradationFactor(printer: Printer, currentDate: Date): number {
 export function generateTelemetry(
   printers: Printer[],
   daysOfHistory: number = 90,
-  pointsPerDay: number = 24
+  pointsPerDay: number = 24,
+  sessionSeed: number = 0
 ): TelemetryPoint[] {
   const telemetry: TelemetryPoint[] = [];
   const now = new Date();
 
   printers.forEach((printer) => {
-    const rng = new SeededRandom(printer.id.charCodeAt(0) * 1000);
+    // Seed from full printer id + session so each printer has unique trends that vary by session
+    const seed = hashString(printer.id + String(sessionSeed));
+    const rng = new SeededRandom(seed);
+
+    // Per-printer randomized traits (deterministic per printer, varies across printers)
+    const printVolumeMultiplier = 0.6 + rng.next() * 0.8; // 0.6–1.4
+    const printPeakHourShift = rng.nextInt(-2, 5); // Shift peak hours earlier/later
+    const printDailyVariance = 0.3 + rng.next() * 0.5; // How much day-to-day volume varies (0.3–0.8)
+    const printTrendDrift = (rng.next() - 0.5) * 0.4; // Slight upward/downward trend over period
+
+    const tempBaseOffset = (rng.next() - 0.5) * 10; // -5 to +5°C from persona base
+    const tempUsageSensitivity = 0.7 + rng.next() * 0.8; // 0.7–1.5× sensitivity to usage
+    const tempDailyNoise = 0.03 + rng.next() * 0.08; // 3–11% hourly variance
+
+    const jamBaseMultiplier = 0.6 + rng.next() * 0.9; // 0.6–1.5× base jam rate
+    const jamTempSensitivity = 0.7 + rng.next() * 0.8; // How much temp affects jam (0.7–1.5)
+    const jamDailyNoise = 0.1 + rng.next() * 0.15; // 10–25% extra variance
 
     // Calculate base metrics for this printer
     const baseTemp = BASE_TEMP_RANGES[printer.persona];
@@ -86,42 +103,60 @@ export function generateTelemetry(
       const weeklyMultiplier = getWeeklyUsageMultiplier(dayOfWeek);
       const degradation = getDegradationFactor(printer, currentDate);
 
+      // Day-level randomness for printed count (so each day has a different “busyness”)
+      const dayPrintMultiplier = 1 + (rng.next() - 0.5) * 2 * printDailyVariance;
+      // Slight trend over time: normalize so over full history we get ~±20% at most
+      const trendMultiplier =
+        1 + (daysOfHistory > 0 ? (daysOfHistory - day) / daysOfHistory : 0) * printTrendDrift;
+
       for (let hour = 0; hour < pointsPerDay; hour++) {
         currentDate.setHours(hour, 0, 0, 0);
         const timestamp = currentDate.toISOString();
 
-        const dailyMultiplier = getDailyUsageMultiplier(hour);
+        const shiftedHour = (hour + 24 - printPeakHourShift) % 24;
+        const dailyMultiplier = getDailyUsageMultiplier(shiftedHour);
 
-        // Calculate pages printed this hour with noise
-        const basePagesThisHour = avgPagesPerHour * dailyMultiplier * weeklyMultiplier;
-        const pagesPrinted = Math.max(0, Math.floor(addNoise(basePagesThisHour, 0.08, rng)));
+        // Calculate pages printed with per-printer volume, day variance, trend, and noise
+        const basePagesThisHour =
+          avgPagesPerHour *
+          dailyMultiplier *
+          weeklyMultiplier *
+          printVolumeMultiplier *
+          dayPrintMultiplier *
+          trendMultiplier;
+        const pagesPrinted = Math.max(0, Math.floor(addNoise(basePagesThisHour, 0.12, rng)));
 
-        // Temperature increases with usage (cause → effect)
-        const usageRatio = pagesPrinted / (avgPagesPerHour * 1.5); // Normalized to typical usage
-        const tempIncrease = usageRatio * 15; // Up to +15°C from heavy usage
-        const degTemp = degradation * 10; // Degraded printers run hotter
+        // Split into B&W vs color (typical office: ~70–85% B&W)
+        const colorRatio = 0.15 + rng.next() * 0.2; // 15–35% color
+        const pagesPrintedColor = Math.round(pagesPrinted * colorRatio);
+        const pagesPrintedBlackWhite = Math.max(0, pagesPrinted - pagesPrintedColor);
+
+        // Temperature with per-printer base offset, usage sensitivity, and variance
+        const usageRatio = pagesPrinted / (avgPagesPerHour * 1.5);
+        const tempIncrease = usageRatio * 15 * tempUsageSensitivity;
+        const degTemp = degradation * 10;
 
         let temperature = addNoise(
-          baseTemp.min + (baseTemp.max - baseTemp.min) * 0.5 + tempIncrease + degTemp,
-          0.05,
+          baseTemp.min +
+            (baseTemp.max - baseTemp.min) * 0.5 +
+            tempBaseOffset +
+            tempIncrease +
+            degTemp,
+          tempDailyNoise,
           rng
         );
         temperature = clamp(temperature, 25, 85);
 
-        // Jam rate increases with temperature (effect → effect)
-        let jamRate = baseJamRate;
+        // Jam rate with per-printer base multiplier and temp sensitivity
+        let jamRate = baseJamRate * jamBaseMultiplier;
 
-        // Temperature above 50°C increases jam rate
         if (temperature > 50) {
-          const tempStress = (temperature - 50) / 30; // 0 at 50°C, 1 at 80°C
-          jamRate += baseJamRate * 2 * smoothstep(tempStress); // Up to 3x base rate
+          const tempStress = (temperature - 50) / 30;
+          jamRate += baseJamRate * 2 * smoothstep(tempStress) * jamTempSensitivity;
         }
 
-        // Degradation increases jam rate
         jamRate += degradation * 2;
-
-        // Add noise
-        jamRate = addNoise(jamRate, 0.08, rng);
+        jamRate = addNoise(jamRate, jamDailyNoise, rng);
         jamRate = clamp(jamRate, 0, 10);
 
         // Calculate status based on metrics
@@ -131,6 +166,8 @@ export function generateTelemetry(
           timestamp,
           printerId: printer.id,
           pagesPrinted,
+          pagesPrintedBlackWhite,
+          pagesPrintedColor,
           temperatureC: Math.round(temperature * 10) / 10,
           jamRatePct: Math.round(jamRate * 100) / 100,
           status,

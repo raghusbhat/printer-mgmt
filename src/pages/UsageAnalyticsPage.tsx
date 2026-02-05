@@ -105,6 +105,7 @@ export function UsageAnalyticsPage() {
             <tr className="hover:bg-transparent">
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Printer ID</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Office</th>
+              <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">IP</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Monthly Pages</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Daily Avg</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Utilization %</th>
@@ -125,6 +126,7 @@ export function UsageAnalyticsPage() {
                   {printer.id}
                 </td>
                 <td className="text-[13px] text-zinc-300 p-2">{printer.office}</td>
+                <td className="font-mono text-[12px] text-zinc-400 p-2">{printer.ipAddress ?? "—"}</td>
                 <td className="text-[13px] text-zinc-300 font-medium p-2">{printer.monthlyPages.toLocaleString()}</td>
                 <td className="text-[13px] text-zinc-300 p-2">{printer.dailyAvg}</td>
                 <td className="p-2">

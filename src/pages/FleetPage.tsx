@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { getAllPrintersWithMetrics } from "@/data/api";
 import { StatusBadge } from "@/components/StatusBadge";
+import { getPrinterImageUrl, getPrinterImageFallbackUrl } from "@/lib/printerImages";
 import type { PrinterStatus } from "@/data/models";
 
 export function FleetPage() {
@@ -108,6 +109,7 @@ export function FleetPage() {
         <table className="w-full">
           <thead className="sticky top-0 z-20 bg-[#18181b] border-b border-zinc-700">
             <tr className="hover:bg-transparent">
+              <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2 w-14">Image</th>
               <th
                 className="cursor-pointer text-zinc-300 text-[11px] uppercase tracking-wider font-medium hover:text-zinc-100 h-10 px-2"
                 onClick={() => handleSort("id")}
@@ -117,6 +119,7 @@ export function FleetPage() {
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">Region</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">Office</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">Model</th>
+              <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">IP</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">Status</th>
               <th
                 className="cursor-pointer text-zinc-300 text-[11px] uppercase tracking-wider font-medium hover:text-zinc-100 h-10 px-2"
@@ -139,6 +142,21 @@ export function FleetPage() {
                 className="cursor-pointer hover:bg-zinc-800/30 border-b border-zinc-800/30 transition-colors"
                 onClick={() => navigate(`/printer/${printer.id}`)}
               >
+                <td className="p-2 w-14">
+                  <div className="w-10 h-8 bg-zinc-800/50 rounded overflow-hidden flex items-center justify-center flex-shrink-0">
+                    <img
+                      src={getPrinterImageUrl(printer.model)}
+                      alt=""
+                      className="max-w-full max-h-full object-contain"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (target.src !== getPrinterImageFallbackUrl()) {
+                          target.src = getPrinterImageFallbackUrl();
+                        }
+                      }}
+                    />
+                  </div>
+                </td>
                 <td className="font-mono text-[13px] text-zinc-200 font-medium p-2">
                   {printer.id}
                 </td>
@@ -146,6 +164,9 @@ export function FleetPage() {
                 <td className="text-[13px] text-zinc-300 p-2">{printer.office}</td>
                 <td className="text-[13px] text-zinc-300 max-w-xs truncate p-2">
                   {printer.model}
+                </td>
+                <td className="font-mono text-[12px] text-zinc-400 p-2">
+                  {printer.ipAddress ?? "—"}
                 </td>
                 <td className="p-2">
                   <StatusBadge status={printer.currentStatus} />

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 
 const PAGE_INFO: Record<string, { title: string; subtitle: string }> = {
   "/": { title: "Fleet Management", subtitle: "Monitor and manage all printers" },
+  "/map": { title: "Fleet Map", subtitle: "Office locations and printer status by region" },
   "/maintenance": { title: "Predictive Maintenance", subtitle: "Identify and prevent failures before they occur" },
   "/consumables": { title: "Consumables Management", subtitle: "Monitor toner and drum life across all printers" },
   "/sla-compliance": { title: "SLA Compliance & Performance", subtitle: "Track service level agreements and uptime metrics" },

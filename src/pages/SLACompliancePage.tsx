@@ -101,6 +101,7 @@ export function SLACompliancePage() {
             <tr className="hover:bg-transparent">
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Printer ID</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Office</th>
+              <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">IP</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">SLA Status</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Uptime %</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Avg Response (min)</th>
@@ -119,6 +120,7 @@ export function SLACompliancePage() {
                   {printer.id}
                 </td>
                 <td className="p-2 text-[13px] text-zinc-300">{printer.office}</td>
+                <td className="p-2 font-mono text-[12px] text-zinc-400">{printer.ipAddress ?? "—"}</td>
                 <td className="p-2">
                   <div className="flex items-center gap-2">
                     {printer.slaStatus === "met" ? (

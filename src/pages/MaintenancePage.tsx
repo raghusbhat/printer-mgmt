@@ -63,6 +63,9 @@ export function MaintenancePage() {
                 <div className="flex items-center gap-4">
                   <span className="font-mono text-[13px] text-zinc-300 font-medium">{printer.id}</span>
                   <span className="text-[13px] text-zinc-500">{printer.office}</span>
+                  {printer.ipAddress && (
+                    <span className="font-mono text-[12px] text-zinc-500">{printer.ipAddress}</span>
+                  )}
                   <StatusBadge status={printer.currentStatus} />
                 </div>
                 <div className="flex items-center gap-4">

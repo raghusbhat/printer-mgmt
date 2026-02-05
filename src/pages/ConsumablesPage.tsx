@@ -109,6 +109,7 @@ export function ConsumablesPage() {
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Printer ID</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Office</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Region</th>
+              <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">IP</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Toner Level</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Drum Life</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Days Remaining</th>
@@ -126,6 +127,7 @@ export function ConsumablesPage() {
                 </td>
                 <td className="text-[13px] text-zinc-300 p-2">{item.printer.office}</td>
                 <td className="text-[13px] text-zinc-300 p-2">{item.printer.region}</td>
+                <td className="font-mono text-[12px] text-zinc-400 p-2">{item.printer.ipAddress ?? "—"}</td>
                 <td className="p-2">
                   <div className="flex items-center gap-2">
                     <div className="w-20 h-1 bg-zinc-800 rounded-full overflow-hidden">
