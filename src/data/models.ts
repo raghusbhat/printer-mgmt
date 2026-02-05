@@ -5,6 +5,10 @@ export type PrinterPersona = "heavy" | "normal" | "light";
 
 export type PrinterStatus = "ok" | "warning" | "critical";
 
+export type CommunicationProtocol = "5G" | "Static IP" | "On Premise IP relay";
+
+export type ConnectionStatus = "connected" | "not_reachable" | "shut_down";
+
 export type FailureSeverity = "low" | "medium" | "high";
 
 export interface Printer {
@@ -16,6 +20,10 @@ export interface Printer {
   dutyCycleMonthly: number;
   avgMonthlyPrints: number;
   persona: PrinterPersona;
+  communicationProtocol: CommunicationProtocol;
+  connectionStatus: ConnectionStatus;
+  /** Present when protocol is Static IP or On Premise IP relay */
+  ipAddress?: string;
 }
 
 export interface TelemetryPoint {

@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import {
   FleetPage,
+  FleetMapPage,
   PrinterDetailPage,
   MaintenancePage,
   ConsumablesPage,
@@ -19,6 +20,7 @@ function App() {
       <Layout>
         <Routes>
           <Route path="/" element={<FleetPage />} />
+          <Route path="/map" element={<FleetMapPage />} />
           <Route path="/printer/:printerId" element={<PrinterDetailPage />} />
           <Route path="/maintenance" element={<MaintenancePage />} />
           <Route path="/consumables" element={<ConsumablesPage />} />

@@ -110,6 +110,7 @@ export function InventoryPartsPage() {
             <tr className="hover:bg-transparent">
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Printer ID</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Office</th>
+              <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">IP</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Next Part Needed</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">Days Until Replace</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium text-left h-10 px-2">On Hand</th>
@@ -130,6 +131,7 @@ export function InventoryPartsPage() {
                   {printer.id}
                 </td>
                 <td className="text-[13px] text-zinc-300 p-2">{printer.office}</td>
+                <td className="font-mono text-[12px] text-zinc-400 p-2">{printer.ipAddress ?? "—"}</td>
                 <td className="text-[12px] text-zinc-300 p-2">{printer.nextPartNeeded}</td>
                 <td className="p-2">
                   <span className={`text-[12px] font-medium ${

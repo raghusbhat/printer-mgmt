@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Printer, MapPin, Calendar, Activity, Package, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Printer, MapPin, Calendar, Activity, Package, AlertTriangle, Wifi, Globe } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { format } from "date-fns";
 import {
@@ -166,6 +166,47 @@ export function PrinterDetailPage() {
                 />
               </LineChart>
             </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Communication */}
+        <div className="bg-[#18181b] border border-zinc-800/50 rounded-lg p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Wifi className="h-4 w-4 text-purple-400" />
+            <h3 className="text-sm font-semibold text-zinc-200">Communication</h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div>
+              <p className="text-[13px] text-zinc-400 mb-1">Protocol</p>
+              <p className="text-[13px] text-zinc-200 font-medium">{printer.communicationProtocol}</p>
+            </div>
+            <div>
+              <p className="text-[13px] text-zinc-400 mb-1">Connection status</p>
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded text-[12px] font-medium ${
+                  printer.connectionStatus === "connected"
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : printer.connectionStatus === "not_reachable"
+                      ? "bg-amber-500/20 text-amber-400"
+                      : "bg-zinc-500/20 text-zinc-400"
+                }`}
+              >
+                {printer.connectionStatus === "connected"
+                  ? "Connected"
+                  : printer.connectionStatus === "not_reachable"
+                    ? "Not reachable"
+                    : "Shut down"}
+              </span>
+            </div>
+            {printer.ipAddress && (
+              <div>
+                <p className="text-[13px] text-zinc-400 mb-1 flex items-center gap-1">
+                  <Globe className="h-3 w-3" />
+                  IP address
+                </p>
+                <p className="font-mono text-[13px] text-zinc-200">{printer.ipAddress}</p>
+              </div>
+            )}
           </div>
         </div>
 

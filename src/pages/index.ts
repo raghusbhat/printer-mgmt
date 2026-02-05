@@ -1,5 +1,6 @@
 export { LandingPage } from "./LandingPage";
 export { FleetPage } from "./FleetPage";
+export { FleetMapPage } from "./FleetMapPage";
 export { PrinterDetailPage } from "./PrinterDetailPage";
 export { MaintenancePage } from "./MaintenancePage";
 export { ConsumablesPage } from "./ConsumablesPage";

@@ -117,6 +117,7 @@ export function FleetPage() {
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">Region</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">Office</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">Model</th>
+              <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">IP</th>
               <th className="text-zinc-300 text-[11px] uppercase tracking-wider font-medium h-10 px-2">Status</th>
               <th
                 className="cursor-pointer text-zinc-300 text-[11px] uppercase tracking-wider font-medium hover:text-zinc-100 h-10 px-2"
@@ -146,6 +147,9 @@ export function FleetPage() {
                 <td className="text-[13px] text-zinc-300 p-2">{printer.office}</td>
                 <td className="text-[13px] text-zinc-300 max-w-xs truncate p-2">
                   {printer.model}
+                </td>
+                <td className="font-mono text-[12px] text-zinc-400 p-2">
+                  {printer.ipAddress ?? "—"}
                 </td>
                 <td className="p-2">
                   <StatusBadge status={printer.currentStatus} />
